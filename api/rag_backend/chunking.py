@@ -1,5 +1,8 @@
 from dataclasses import dataclass
 
+from langchain_core.documents import Document
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+
 
 @dataclass(frozen=True)
 class TextSection:
@@ -17,31 +20,39 @@ class TextChunk:
 
 
 def chunk_sections(sections: list[TextSection], chunk_size: int = 1200, overlap: int = 200) -> list[TextChunk]:
-    chunks: list[TextChunk] = []
-    chunk_index = 0
+    splitter = RecursiveCharacterTextSplitter(
+        chunk_size=chunk_size,
+        chunk_overlap=overlap,
+    )
+    documents = splitter.split_documents(_sections_to_documents(sections))
+
+    return [
+        TextChunk(
+            text=document.page_content,
+            file_name=str(document.metadata["file_name"]),
+            page=document.metadata.get("page"),
+            chunk_index=chunk_index,
+        )
+        for chunk_index, document in enumerate(documents)
+    ]
+
+
+def _sections_to_documents(sections: list[TextSection]) -> list[Document]:
+    documents: list[Document] = []
 
     for section in sections:
         text = " ".join(section.text.split())
         if not text:
             continue
 
-        start = 0
-        while start < len(text):
-            end = min(start + chunk_size, len(text))
-            chunk_text = text[start:end].strip()
-            if chunk_text:
-                chunks.append(
-                    TextChunk(
-                        text=chunk_text,
-                        file_name=section.file_name,
-                        page=section.page,
-                        chunk_index=chunk_index,
-                    )
-                )
-                chunk_index += 1
+        documents.append(
+            Document(
+                page_content=text,
+                metadata={
+                    "file_name": section.file_name,
+                    "page": section.page,
+                },
+            )
+        )
 
-            if end == len(text):
-                break
-            start = max(end - overlap, start + 1)
-
-    return chunks
+    return documents
