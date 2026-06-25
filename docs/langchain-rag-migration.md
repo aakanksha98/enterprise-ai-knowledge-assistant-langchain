@@ -53,16 +53,17 @@ flowchart TD
 
 Added:
 
-- `langchain`
-- `langchain-community`
+- `langchain-core`
 - `langchain-openai`
 - `langchain-text-splitters`
 
 Not added:
 
+- `langchain`
+- `langchain-community`
 - `langchain-postgres`
 
-Reason: this branch intentionally keeps the existing SQL + pgvector implementation for now.
+Reason: this branch uses only the packages it imports directly. The top-level `langchain` package is not needed for this implementation, and keeping it out avoids pulling in broader orchestration dependencies that are outside this project's current scope. `langchain-postgres` is not added because this branch intentionally keeps the existing SQL + pgvector implementation for now.
 
 ### `api/rag_backend/chunking.py`
 
