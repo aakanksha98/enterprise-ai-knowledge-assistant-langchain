@@ -1,4 +1,5 @@
 from openai import APIConnectionError, AuthenticationError, OpenAI, OpenAIError, RateLimitError
+from langchain_openai import OpenAIEmbeddings
 
 from api.rag_backend.config import settings
 
@@ -14,10 +15,11 @@ def embed_texts(texts: list[str]) -> list[list[float]]:
         return []
 
     try:
-        response = get_openai_client().embeddings.create(
+        embeddings = OpenAIEmbeddings(
             model=settings.openai_embedding_model,
-            input=texts,
+            api_key=settings.openai_api_key,
         )
+        return embeddings.embed_documents(texts)
     except AuthenticationError as exc:
         raise RuntimeError("OpenAI rejected the API key. Check OPENAI_API_KEY in Vercel.") from exc
     except RateLimitError as exc:
@@ -26,5 +28,3 @@ def embed_texts(texts: list[str]) -> list[list[float]]:
         raise RuntimeError("Could not connect to OpenAI. Check internet, firewall, VPN, or proxy settings.") from exc
     except OpenAIError as exc:
         raise RuntimeError("OpenAI embedding request failed.") from exc
-
-    return [item.embedding for item in response.data]
