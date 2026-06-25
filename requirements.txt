@@ -1,4 +1,8 @@
 fastapi
+langchain
+langchain-community
+langchain-openai
+langchain-text-splitters
 openai
 psycopg[binary]
 pydantic
